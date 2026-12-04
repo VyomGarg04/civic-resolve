@@ -115,7 +115,7 @@ def test_intake_auto_classifies_and_stores_ai_metadata(
     assert resp.status_code == 201, resp.text
     data = resp.json()
     assert data["title"] == "Overflowing storm drain near 5th Cross"
-    assert data["priority"] == "high"
+    assert data["priority"] == "critical"  # Escalated by UrgencyRule ('overflowing' / 'sewage')
     assert data["ai_confidence"] == 0.88
     assert data["submissions"][0]["original_transcript"] == "5th Cross ಹತ್ತಿರ ಚರಂಡಿ ತುಂಬಿ ಹರಿಯುತ್ತಿದೆ"
     assert data["location"]["landmark"] == "5th Cross Drain"

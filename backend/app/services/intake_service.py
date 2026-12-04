@@ -25,6 +25,7 @@ from app.services.ai import generate_complaint_embedding
 from app.services.ai.intake_ai import run_multimodal_ai_extraction
 from app.services.audit_service import record_audit_log
 from app.services.duplicate_service import detect_duplicates_for_complaint
+from app.services.routing_service import evaluate_routing_and_urgency
 from app.services.storage_service import StorageService
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -304,6 +305,7 @@ async def create_multimodal_complaint(
     )
 
     db.flush()
+    evaluate_routing_and_urgency(db, complaint)
     detect_duplicates_for_complaint(db, complaint)
 
     db.commit()
