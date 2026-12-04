@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   BarChart3,
+  Bell,
   Building2,
   CheckCircle2,
   CopyCheck,
@@ -19,7 +20,17 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { apiFetch, mediaUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+
+interface NotificationItem {
+  id: string;
+  title: string;
+  message_text: string;
+  audio_url?: string | null;
+  is_read: boolean;
+  created_at: string;
+}
 
 interface NavItem {
   href: string;
@@ -39,6 +50,26 @@ export function AppShell({
   const { user, loading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    apiFetch<NotificationItem[]>("/notifications")
+      .then(setNotifications)
+      .catch(() => {});
+  }, [user]);
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  const markRead = async (id: string) => {
+    try {
+      await apiFetch(`/notifications/${id}/read`, { method: "PATCH" });
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+    } catch {
+      // ignore
+    }
+  };
 
   const citizenNav: NavItem[] = [
     { href: "/citizen", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
@@ -162,13 +193,61 @@ export function AppShell({
             <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
             {subtitle && <p className="text-sm text-slate-600 mt-0.5">{subtitle}</p>}
           </div>
-          <div className="flex items-center gap-3 md:hidden">
+          <div className="flex items-center gap-3 relative">
+            <button
+              type="button"
+              onClick={() => setNotifOpen((o) => !o)}
+              className="relative inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
+              aria-label="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-teal-700 text-white text-[10px] font-bold flex items-center justify-center">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="absolute right-0 top-11 w-80 sm:w-96 bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-3 max-h-96 overflow-y-auto">
+                <div className="font-semibold text-xs text-slate-900 pb-2 border-b border-slate-100">
+                  Notifications ({unreadCount} unread)
+                </div>
+                {notifications.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center">No notifications yet.</p>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {notifications.map((n) => (
+                      <div key={n.id} className={`py-2.5 text-xs ${n.is_read ? "opacity-70" : ""}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-900">{n.title}</span>
+                          {!n.is_read && (
+                            <button
+                              type="button"
+                              onClick={() => markRead(n.id)}
+                              className="text-[11px] text-teal-700 font-semibold hover:underline"
+                            >
+                              Mark read
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-slate-600 mt-1">{n.message_text}</p>
+                        {n.audio_url && (
+                          <audio controls src={mediaUrl(n.audio_url)} className="mt-2 w-full h-8" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             <button
               onClick={() => {
                 logout();
                 router.push("/login");
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700"
+              className="md:hidden inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <LogOut className="h-3.5 w-3.5" />
               Out

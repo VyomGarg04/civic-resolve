@@ -18,6 +18,7 @@ from app.models.enums import (
     ComplaintStatus,
     EvidenceType,
     LocationSource,
+    NotificationEventType,
     PriorityLevel,
     SourceType,
 )
@@ -25,6 +26,7 @@ from app.services.ai import generate_complaint_embedding
 from app.services.ai.intake_ai import run_multimodal_ai_extraction
 from app.services.audit_service import record_audit_log
 from app.services.duplicate_service import detect_duplicates_for_complaint
+from app.services.notification_service import notify_complaint_stakeholders
 from app.services.routing_service import evaluate_routing_and_urgency
 from app.services.storage_service import StorageService
 
@@ -307,6 +309,16 @@ async def create_multimodal_complaint(
     db.flush()
     evaluate_routing_and_urgency(db, complaint)
     detect_duplicates_for_complaint(db, complaint)
+    notify_complaint_stakeholders(
+        db,
+        complaint=complaint,
+        event_type=NotificationEventType.COMPLAINT_SUBMITTED,
+        title=f"Complaint {complaint.reference_code} Submitted",
+        message_text=(
+            f"Your complaint {complaint.reference_code} ('{complaint.title}') has been submitted "
+            f"with status {complaint.status.value}."
+        ),
+    )
 
     db.commit()
     db.refresh(complaint)

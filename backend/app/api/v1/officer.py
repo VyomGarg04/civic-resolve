@@ -16,8 +16,9 @@ from app.models import (
     User,
     Ward,
 )
-from app.models.enums import AssignmentType, ComplaintStatus, LocationSource, RoleName
+from app.models.enums import AssignmentType, ComplaintStatus, LocationSource, NotificationEventType, RoleName
 from app.schemas.complaint import ComplaintDetailOut, DepartmentOut
+from app.schemas.notification import RequestInfoPayload
 from app.schemas.officer import (
     AssignmentHistoryOut,
     AssignComplaintRequest,
@@ -25,6 +26,7 @@ from app.schemas.officer import (
 )
 from app.schemas.workflow import StatusTransitionRequest, VerifyResolutionRequest
 from app.services.audit_service import record_audit_log
+from app.services.notification_service import notify_complaint_stakeholders
 from app.services.workflow_service import (
     submit_resolution_evidence,
     transition_complaint_status,
@@ -235,6 +237,24 @@ def assign_or_reassign_complaint(
             "reason": payload.reason.strip(),
         },
     )
+    notify_complaint_stakeholders(
+        db,
+        complaint=complaint,
+        event_type=(
+            NotificationEventType.DEPARTMENT_CHANGED
+            if is_reassignment
+            else NotificationEventType.COMPLAINT_ASSIGNED
+        ),
+        title=(
+            f"Department Changed: {complaint.reference_code}"
+            if is_reassignment
+            else f"Complaint Assigned: {complaint.reference_code}"
+        ),
+        message_text=(
+            f"Complaint {complaint.reference_code} has been "
+            f"{'reassigned' if is_reassignment else 'assigned'} to {dept.name}."
+        ),
+    )
     db.commit()
     return _load_complaint_detail(db, complaint.id, hide_internal=False)
 
@@ -314,4 +334,45 @@ def verify_resolution(
         rejection_reason=payload.rejection_reason,
         remarks=payload.remarks,
     )
+    return _load_complaint_detail(db, complaint.id, hide_internal=False)
+
+
+@router.post("/complaints/{complaint_id}/request-info", response_model=ComplaintDetailOut)
+def request_additional_info(
+    complaint_id: uuid.UUID,
+    payload: RequestInfoPayload,
+    current_user: User = Depends(require_roles(RoleName.OFFICER, RoleName.ADMIN)),
+    db: Session = Depends(get_db),
+) -> ComplaintDetailOut:
+    """Request additional details from affected citizens and send notification."""
+    complaint = _get_ward_scoped_complaint(db, complaint_id, current_user)
+    db.add(
+        ComplaintStatusHistory(
+            complaint_id=complaint.id,
+            from_status=complaint.status,
+            to_status=complaint.status,
+            changed_by_user_id=current_user.id,
+            remarks=f"Additional information requested: {payload.message.strip()}",
+            is_internal=False,
+        )
+    )
+    notify_complaint_stakeholders(
+        db,
+        complaint=complaint,
+        event_type=NotificationEventType.INFO_REQUESTED,
+        title=f"Information Requested: {complaint.reference_code}",
+        message_text=(
+            f"Officer requested additional information for {complaint.reference_code}: "
+            f"{payload.message.strip()}"
+        ),
+    )
+    record_audit_log(
+        db,
+        actor_user_id=current_user.id,
+        action="officer_requested_info",
+        entity_type="complaint",
+        entity_id=str(complaint.id),
+        new_values={"message": payload.message.strip()},
+    )
+    db.commit()
     return _load_complaint_detail(db, complaint.id, hide_internal=False)

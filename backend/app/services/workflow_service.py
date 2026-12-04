@@ -11,8 +11,9 @@ from app.models import (
     ResolutionEvidence,
     User,
 )
-from app.models.enums import ComplaintStatus, VerificationStatus
+from app.models.enums import ComplaintStatus, NotificationEventType, VerificationStatus
 from app.services.audit_service import record_audit_log
+from app.services.notification_service import notify_complaint_stakeholders
 from app.services.storage_service import StorageService
 
 RESOLUTION_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
@@ -110,6 +111,17 @@ def transition_complaint_status(
         old_values={"status": old_status.value},
         new_values={"status": to_status.value, "is_internal": is_internal},
     )
+    if not is_internal:
+        notify_complaint_stakeholders(
+            db,
+            complaint=complaint,
+            event_type=NotificationEventType.STATUS_CHANGED,
+            title=f"Status Update: {complaint.reference_code}",
+            message_text=(
+                f"Complaint {complaint.reference_code} status changed from {old_status.value} "
+                f"to {to_status.value}."
+            ),
+        )
     db.commit()
     db.refresh(complaint)
     return complaint
@@ -209,6 +221,16 @@ async def submit_resolution_evidence(
         entity_id=str(complaint.id),
         new_values={"file_url": file_url},
     )
+    notify_complaint_stakeholders(
+        db,
+        complaint=complaint,
+        event_type=NotificationEventType.RESOLUTION_SUBMITTED,
+        title=f"Resolution Submitted: {complaint.reference_code}",
+        message_text=(
+            f"Resolution evidence has been submitted for complaint {complaint.reference_code} "
+            f"and is now awaiting officer verification."
+        ),
+    )
     db.commit()
     db.refresh(ev)
     return ev
@@ -273,6 +295,16 @@ def verify_resolution_and_close(
             entity_id=str(complaint.id),
             old_values={"status": old_status.value},
             new_values={"status": ComplaintStatus.RESOLVED.value, "evidence_id": str(ev.id)},
+        )
+        notify_complaint_stakeholders(
+            db,
+            complaint=complaint,
+            event_type=NotificationEventType.COMPLAINT_RESOLVED,
+            title=f"Complaint Resolved: {complaint.reference_code}",
+            message_text=(
+                f"Complaint {complaint.reference_code} has been verified and marked Resolved. "
+                f"You can now view the resolution evidence."
+            ),
         )
     else:
         if not rejection_reason or len(rejection_reason.strip()) < 3:
