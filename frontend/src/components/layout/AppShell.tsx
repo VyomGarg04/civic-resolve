@@ -1,0 +1,182 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Activity,
+  BarChart3,
+  Building2,
+  CheckCircle2,
+  CopyCheck,
+  FilePlus2,
+  FileSearch,
+  GitBranch,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  Settings,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}
+
+export function AppShell({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+}) {
+  const { user, loading, logout } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const citizenNav: NavItem[] = [
+    { href: "/citizen", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: "/citizen/submit", label: "Submit Complaint", icon: <FilePlus2 className="h-4 w-4" /> },
+    { href: "/citizen/track", label: "Track Complaints", icon: <Activity className="h-4 w-4" /> },
+    { href: "/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
+  ];
+
+  const officerNav: NavItem[] = [
+    { href: "/officer", label: "Ward Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: "/officer/duplicates", label: "Duplicate Verification", icon: <CopyCheck className="h-4 w-4" /> },
+    { href: "/officer/assign", label: "Department Assignment", icon: <GitBranch className="h-4 w-4" /> },
+    { href: "/officer/verify", label: "Resolution Verification", icon: <CheckCircle2 className="h-4 w-4" /> },
+    { href: "/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
+  ];
+
+  const adminNav: NavItem[] = [
+    { href: "/admin", label: "Admin Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: "/admin/wards", label: "Wards", icon: <MapPin className="h-4 w-4" /> },
+    { href: "/admin/departments", label: "Departments", icon: <Building2 className="h-4 w-4" /> },
+    { href: "/admin/routing", label: "Routing Rules", icon: <GitBranch className="h-4 w-4" /> },
+    { href: "/admin/analytics", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
+    { href: "/admin/audit", label: "Audit Logs", icon: <FileSearch className="h-4 w-4" /> },
+    { href: "/admin/users", label: "Users & Officers", icon: <Users className="h-4 w-4" /> },
+    { href: "/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
+  ];
+
+  const navItems =
+    user?.role === "admin"
+      ? adminNav
+      : user?.role === "officer"
+      ? officerNav
+      : citizenNav;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600 text-sm">
+        Loading CIVICRESOLVE workspace...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-4">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-6 text-center shadow-sm">
+          <ShieldCheck className="h-10 w-10 text-teal-700 mx-auto mb-3" />
+          <h2 className="text-lg font-semibold text-slate-900">Authentication Required</h2>
+          <p className="text-sm text-slate-600 mt-1 mb-4">
+            Please sign in to access your CIVICRESOLVE portal.
+          </p>
+          <Link
+            href="/login"
+            className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+          >
+            Go to Login
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+      {/* Sidebar */}
+      <aside className="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg bg-teal-700 text-white flex items-center justify-center font-bold text-sm">
+            CR
+          </div>
+          <div>
+            <Link href="/" className="font-bold text-slate-900 tracking-tight block leading-none">
+              CIVICRESOLVE
+            </Link>
+            <span className="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">
+              {user.role} Portal
+            </span>
+          </div>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1 overflow-x-auto flex md:flex-col gap-1 md:gap-0">
+          {navItems.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                  active
+                    ? "bg-teal-50 text-teal-800 border border-teal-200"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-slate-200 hidden md:block">
+          <div className="text-xs font-medium text-slate-900 truncate">{user.full_name}</div>
+          <div className="text-xs text-slate-500 truncate">{user.email}</div>
+          <button
+            onClick={() => {
+              logout();
+              router.push("/login");
+            }}
+            className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
+            {subtitle && <p className="text-sm text-slate-600 mt-0.5">{subtitle}</p>}
+          </div>
+          <div className="flex items-center gap-3 md:hidden">
+            <button
+              onClick={() => {
+                logout();
+                router.push("/login");
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Out
+            </button>
+          </div>
+        </header>
+        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">{children}</main>
+      </div>
+    </div>
+  );
+}
