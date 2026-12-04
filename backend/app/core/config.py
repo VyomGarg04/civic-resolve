@@ -31,8 +31,8 @@ class Settings(BaseSettings):
     # Nexus AI Platform (OpenAI-compatible)
     nexus_base_url: str = "https://nexusapi.navigatelabs.ai/v1"
     nexus_api_key: str = ""
-    nexus_text_model: str = "gemini-3.1-flash-lite"
-    nexus_vision_model: str = "gpt-4o"
+    nexus_text_model: str = "nova-micro"
+    nexus_vision_model: str = "gemma-4-e2b"
     nexus_audio_model: str = "whisper-1"
     nexus_embedding_model: str = "text-embedding-3-small"
     nexus_tts_model: str = "polly-standard"

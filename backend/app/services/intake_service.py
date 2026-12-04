@@ -21,6 +21,8 @@ from app.models.enums import (
     PriorityLevel,
     SourceType,
 )
+from app.services.ai import generate_complaint_embedding
+from app.services.ai.intake_ai import run_multimodal_ai_extraction
 from app.services.audit_service import record_audit_log
 from app.services.storage_service import StorageService
 
@@ -171,26 +173,54 @@ async def create_multimodal_complaint(
         )
         prepared_files.append((data, ext, mime, audio.filename or "audio", EvidenceType.AUDIO))
 
-    resolved_title = (title or "").strip()
-    if not resolved_title:
-        if clean_desc:
-            resolved_title = clean_desc[:100] + ("..." if len(clean_desc) > 100 else "")
-        elif has_audio:
-            resolved_title = "Voice grievance submission (pending AI transcription)"
-        else:
-            resolved_title = "Photographic grievance submission (pending AI review)"
+    # Run AI extraction & classification (Nexus AI)
+    active_categories = (
+        db.query(ComplaintCategory)
+        .filter(ComplaintCategory.is_active.is_(True))
+        .all()
+    )
+    slug_map = {c.slug: c for c in active_categories}
+    image_inputs = [
+        (data, mime) for data, _ext, mime, _name, ev_type in prepared_files if ev_type == EvidenceType.IMAGE
+    ]
+    audio_input = next(
+        ((data, name) for data, _ext, _mime, name, ev_type in prepared_files if ev_type == EvidenceType.AUDIO),
+        None,
+    )
+    ai_result = run_multimodal_ai_extraction(
+        raw_text=clean_desc or None,
+        images=image_inputs,
+        audio=audio_input,
+        language_hint=language,
+        allowed_category_slugs=list(slug_map.keys()) or ["other-civic"],
+    )
 
-    resolved_desc = clean_desc or "Submitted via media upload; awaiting AI extraction."
+    if not category_slug and ai_result.category_slug in slug_map:
+        category = slug_map[ai_result.category_slug]
+
+    resolved_title = (title or "").strip() or ai_result.title
+    resolved_desc = clean_desc or ai_result.description
+
+    embedding_text = f"{resolved_title}. {resolved_desc}. {ai_result.landmark or ''} {ai_result.location_text or ''}"
+    embedding_vec, embedding_src = generate_complaint_embedding(embedding_text)
+
+    prio_map = {p.value: p for p in PriorityLevel}
+    resolved_priority = prio_map.get(ai_result.priority_hint, category.default_priority or PriorityLevel.MEDIUM)
+
+    ai_payload = ai_result.model_dump()
+    ai_payload["embedding_source"] = embedding_src
 
     complaint = Complaint(
         reference_code=_generate_reference_code(db),
-        title=resolved_title,
+        title=resolved_title[:255],
         description=resolved_desc,
         category_id=category.id,
-        priority=category.default_priority or PriorityLevel.MEDIUM,
+        priority=resolved_priority,
         status=ComplaintStatus.SUBMITTED,
         ward_id=resolved_ward_id,
         primary_citizen_id=current_user.citizen_profile.id,
+        ai_extracted_data=ai_payload,
+        ai_confidence=ai_result.confidence,
         officer_verified=False,
     )
     db.add(complaint)
@@ -201,7 +231,10 @@ async def create_multimodal_complaint(
         citizen_id=current_user.citizen_profile.id,
         source_type=source_type,
         raw_text=clean_desc or None,
-        detected_language=language,
+        original_transcript=ai_result.transcript,
+        detected_language=ai_result.detected_language,
+        ai_extraction_snapshot=ai_payload,
+        embedding_vector=embedding_vec,
     )
     db.add(submission)
     db.flush()
@@ -219,19 +252,27 @@ async def create_multimodal_complaint(
                 mime_type=mime,
                 file_size_bytes=len(data),
                 evidence_type=ev_type,
+                ai_visual_notes=ai_result.visual_observations if ev_type == EvidenceType.IMAGE else None,
                 checksum_sha256=checksum,
             )
         )
 
-    if any(v is not None for v in (address_text, landmark, latitude, longitude)):
+    eff_address = address_text.strip() if address_text else ai_result.location_text
+    eff_landmark = landmark.strip() if landmark else ai_result.landmark
+    if any(v is not None for v in (eff_address, eff_landmark, latitude, longitude)):
+        loc_src = (
+            LocationSource.USER_PIN
+            if any(v is not None for v in (address_text, landmark, latitude, longitude))
+            else LocationSource.AI_EXTRACTED
+        )
         db.add(
             ComplaintLocation(
                 complaint_id=complaint.id,
-                address_text=address_text.strip() if address_text else None,
-                landmark=landmark.strip() if landmark else None,
+                address_text=eff_address,
+                landmark=eff_landmark,
                 latitude=latitude,
                 longitude=longitude,
-                location_source=LocationSource.USER_PIN,
+                location_source=loc_src,
                 is_verified=False,
             )
         )
