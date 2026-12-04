@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.v1.complaints import _load_complaint_detail
@@ -23,7 +23,13 @@ from app.schemas.officer import (
     AssignComplaintRequest,
     OfficerReviewRequest,
 )
+from app.schemas.workflow import StatusTransitionRequest, VerifyResolutionRequest
 from app.services.audit_service import record_audit_log
+from app.services.workflow_service import (
+    submit_resolution_evidence,
+    transition_complaint_status,
+    verify_resolution_and_close,
+)
 
 router = APIRouter(prefix="/officer", tags=["officer-workflows"])
 
@@ -248,3 +254,64 @@ def get_assignment_history(
         .all()
     )
     return [AssignmentHistoryOut.model_validate(r) for r in rows]
+
+
+@router.post("/complaints/{complaint_id}/status", response_model=ComplaintDetailOut)
+def update_complaint_status(
+    complaint_id: uuid.UUID,
+    payload: StatusTransitionRequest,
+    current_user: User = Depends(require_roles(RoleName.OFFICER, RoleName.ADMIN)),
+    db: Session = Depends(get_db),
+) -> ComplaintDetailOut:
+    """Validate and perform a complaint status transition (blocks direct closure to Resolved)."""
+    complaint = _get_ward_scoped_complaint(db, complaint_id, current_user)
+    transition_complaint_status(
+        db,
+        complaint=complaint,
+        to_status=payload.to_status,
+        actor_user=current_user,
+        remarks=payload.remarks,
+        is_internal=payload.is_internal,
+    )
+    return _load_complaint_detail(db, complaint.id, hide_internal=False)
+
+
+@router.post("/complaints/{complaint_id}/resolution-evidence", response_model=ComplaintDetailOut)
+async def upload_resolution_evidence(
+    complaint_id: uuid.UUID,
+    description: str = Form(...),
+    evidence_file: UploadFile = File(...),
+    current_user: User = Depends(require_roles(RoleName.OFFICER, RoleName.ADMIN)),
+    db: Session = Depends(get_db),
+) -> ComplaintDetailOut:
+    """Upload resolution evidence photograph/document and advance to Awaiting Verification."""
+    complaint = _get_ward_scoped_complaint(db, complaint_id, current_user)
+    await submit_resolution_evidence(
+        db,
+        complaint=complaint,
+        actor_user=current_user,
+        description=description,
+        evidence_file=evidence_file,
+    )
+    return _load_complaint_detail(db, complaint.id, hide_internal=False)
+
+
+@router.post("/complaints/{complaint_id}/verify-resolution", response_model=ComplaintDetailOut)
+def verify_resolution(
+    complaint_id: uuid.UUID,
+    payload: VerifyResolutionRequest,
+    current_user: User = Depends(require_roles(RoleName.OFFICER, RoleName.ADMIN)),
+    db: Session = Depends(get_db),
+) -> ComplaintDetailOut:
+    """Officer verification gate: approve (close to Resolved) or reject resolution evidence."""
+    complaint = _get_ward_scoped_complaint(db, complaint_id, current_user)
+    verify_resolution_and_close(
+        db,
+        complaint=complaint,
+        officer_user=current_user,
+        approve=payload.approve,
+        resolution_evidence_id=payload.resolution_evidence_id,
+        rejection_reason=payload.rejection_reason,
+        remarks=payload.remarks,
+    )
+    return _load_complaint_detail(db, complaint.id, hide_internal=False)

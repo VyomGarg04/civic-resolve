@@ -14,7 +14,9 @@ from app.schemas.complaint import (
     ComplaintSummaryOut,
     MapMarkerOut,
 )
+from app.schemas.workflow import ReopenComplaintRequest
 from app.services.intake_service import create_multimodal_complaint
+from app.services.workflow_service import reopen_complaint_workflow
 
 router = APIRouter(prefix="/complaints", tags=["complaints"])
 
@@ -193,6 +195,26 @@ def get_complaint_detail(
             )
 
     return _load_complaint_detail(db, complaint.id, hide_internal=hide_internal)
+
+
+@router.post("/{complaint_id}/reopen", response_model=ComplaintDetailOut)
+def reopen_complaint(
+    complaint_id: uuid.UUID,
+    payload: ReopenComplaintRequest,
+    current_user: User = Depends(require_roles(RoleName.CITIZEN)),
+    db: Session = Depends(get_db),
+) -> ComplaintDetailOut:
+    """Allow the reporting citizen to reopen a Resolved or Rejected complaint."""
+    complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
+    reopen_complaint_workflow(
+        db,
+        complaint=complaint,
+        citizen_user=current_user,
+        reason=payload.reason,
+    )
+    return _load_complaint_detail(db, complaint.id, hide_internal=True)
 
 
 def _load_complaint_detail(
