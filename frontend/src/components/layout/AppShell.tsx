@@ -73,10 +73,10 @@ export function AppShell({
   };
 
   const citizenNav: NavItem[] = [
-    { href: "/citizen", label: "Dashboard", hint: "KPIs & neighborhood map", icon: <LayoutDashboard className="h-4 w-4" /> },
-    { href: "/citizen/submit", label: "Submit Complaint", hint: "Text, photo, voice & map pin", icon: <FilePlus2 className="h-4 w-4" /> },
-    { href: "/citizen/track", label: "Track Complaints", hint: "Search ref & view timeline", icon: <Activity className="h-4 w-4" /> },
-    { href: "/settings", label: "Settings", hint: "Profile & language (EN/KN/HI)", icon: <Settings className="h-4 w-4" /> },
+    { href: "/citizen", label: "Dashboard", hint: "Overview & map", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: "/citizen/submit", label: "Submit Complaint", hint: "Text, photo, voice", icon: <FilePlus2 className="h-4 w-4" /> },
+    { href: "/citizen/track", label: "Track Complaints", hint: "Status & timeline", icon: <Activity className="h-4 w-4" /> },
+    { href: "/settings", label: "Settings", hint: "Profile & language", icon: <Settings className="h-4 w-4" /> },
   ];
 
   const officerNav: NavItem[] = [
@@ -107,7 +107,7 @@ export function AppShell({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600 text-sm">
+      <div className="min-h-screen flex items-center justify-center bg-slate-100 text-slate-700 text-sm">
         Loading CIVICRESOLVE workspace...
       </div>
     );
@@ -115,8 +115,8 @@ export function AppShell({
 
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-4">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-6 text-center shadow-sm">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-100 px-4">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-lg p-6 text-center shadow-xs">
           <ShieldCheck className="h-10 w-10 text-teal-700 mx-auto mb-3" />
           <h2 className="text-lg font-semibold text-slate-900">Authentication Required</h2>
           <p className="text-sm text-slate-600 mt-1 mb-4">
@@ -124,7 +124,7 @@ export function AppShell({
           </p>
           <Link
             href="/login"
-            className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+            className="inline-flex items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
           >
             Go to Login
           </Link>
@@ -134,18 +134,18 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-teal-700 text-white flex items-center justify-center font-bold text-sm">
+    <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
+      {/* Authoritative Deep Slate Municipal Sidebar */}
+      <aside className="w-full md:w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0">
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-md bg-teal-600 text-white flex items-center justify-center font-bold text-sm">
             CR
           </div>
           <div>
-            <Link href="/" className="font-bold text-slate-900 tracking-tight block leading-none">
+            <Link href="/" className="font-bold text-white tracking-tight block leading-none">
               CIVICRESOLVE
             </Link>
-            <span className="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">
+            <span className="text-[11px] uppercase tracking-wider text-teal-400 font-semibold">
               {user.role} Portal
             </span>
           </div>
@@ -158,17 +158,17 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${
                   active
-                    ? "bg-teal-50 text-teal-900 border border-teal-200 shadow-2xs"
-                    : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                    ? "bg-slate-800 text-white border-l-2 border-teal-400"
+                    : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
                 }`}
               >
-                <span className={active ? "text-teal-700" : "text-slate-500"}>{item.icon}</span>
+                <span className={active ? "text-teal-400" : "text-slate-400"}>{item.icon}</span>
                 <span className="flex flex-col">
                   <span>{item.label}</span>
                   {item.hint && (
-                    <span className="hidden md:block text-[10px] font-normal text-slate-500 leading-tight">
+                    <span className="hidden md:block text-[10px] font-normal text-slate-400 leading-tight">
                       {item.hint}
                     </span>
                   )}
@@ -178,15 +178,15 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 hidden md:block">
-          <div className="text-xs font-medium text-slate-900 truncate">{user.full_name}</div>
-          <div className="text-xs text-slate-500 truncate">{user.email}</div>
+        <div className="p-4 border-t border-slate-800 hidden md:block">
+          <div className="text-xs font-medium text-white truncate">{user.full_name}</div>
+          <div className="text-xs text-slate-400 truncate">{user.email}</div>
           <button
             onClick={() => {
               logout();
               router.push("/login");
             }}
-            className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-md border border-slate-700 bg-slate-800/50 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -198,15 +198,16 @@ export function AppShell({
       <div className="flex-1 flex flex-col min-w-0">
         <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
-            {subtitle && <p className="text-sm text-slate-600 mt-0.5">{subtitle}</p>}
+            <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
+            {subtitle && <p className="text-xs text-slate-600 mt-0.5">{subtitle}</p>}
           </div>
           <div className="flex items-center gap-3 relative">
             <button
               type="button"
               onClick={() => setNotifOpen((o) => !o)}
-              className="relative inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
+              className="relative inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-2 text-slate-700 hover:bg-slate-50"
               aria-label="Notifications"
+              title="Notifications & Audio Updates"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
@@ -217,8 +218,8 @@ export function AppShell({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-11 w-80 sm:w-96 bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-3 max-h-96 overflow-y-auto">
-                <div className="font-semibold text-xs text-slate-900 pb-2 border-b border-slate-100">
+              <div className="absolute right-0 top-11 w-80 sm:w-96 bg-white border border-slate-200 rounded-lg shadow-lg z-50 p-3 max-h-96 overflow-y-auto">
+                <div className="font-semibold text-xs text-slate-900 pb-2 border-b border-slate-200">
                   Notifications ({unreadCount} unread)
                 </div>
                 {notifications.length === 0 ? (
@@ -255,7 +256,7 @@ export function AppShell({
                 logout();
                 router.push("/login");
               }}
-              className="md:hidden inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700"
+              className="md:hidden inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <LogOut className="h-3.5 w-3.5" />
               Out

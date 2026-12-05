@@ -37,10 +37,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl shadow-sm p-8">
+    <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4 py-12">
+      <div className="max-w-md w-full bg-white border border-slate-200 rounded-lg shadow-xs p-8">
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="h-9 w-9 rounded-lg bg-teal-700 text-white flex items-center justify-center font-bold">
+          <div className="h-9 w-9 rounded-md bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
             CR
           </div>
           <div>

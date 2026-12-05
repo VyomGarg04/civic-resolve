@@ -53,8 +53,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-12">
-      <div className="max-w-lg w-full bg-white border border-slate-200 rounded-xl shadow-sm p-8">
+    <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4 py-12">
+      <div className="max-w-lg w-full bg-white border border-slate-200 rounded-lg shadow-xs p-8">
         <h1 className="text-xl font-bold text-slate-900">Citizen Registration</h1>
         <p className="text-xs text-slate-500 mt-1 mb-6">
           Register to report civic issues and track verified resolutions.

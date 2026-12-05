@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
+  --background: #f1f5f9;
   --foreground: #0f172a;
   --surface: #ffffff;
   --primary: #0f766e;
@@ -49,4 +49,8 @@ body {
   button {
     cursor: pointer;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
