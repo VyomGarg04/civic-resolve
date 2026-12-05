@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+import logging
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,9 +11,25 @@ from sqlalchemy import text
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.rate_limit import limiter
-from app.db.session import engine
+from app.db.seed import seed_database
+from app.db.session import SessionLocal, engine
 
 settings = get_settings()
+logger = logging.getLogger("civicresolve")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Ensure synthetic demo data is seeded idempotently on startup."""
+    db = SessionLocal()
+    try:
+        summary = seed_database(db)
+        logger.info("Startup seed check: %s", summary)
+    except Exception as exc:
+        logger.warning("Startup seed skipped: %s", exc)
+    finally:
+        db.close()
+    yield
 
 
 def create_app() -> FastAPI:
@@ -22,6 +40,7 @@ def create_app() -> FastAPI:
         description="CIVICRESOLVE — AI-Powered Citizen Grievance Triage and Resolution Tracking Assistant",
         docs_url="/docs",
         redoc_url="/redoc",
+        lifespan=lifespan,
     )
 
     app.state.limiter = limiter
