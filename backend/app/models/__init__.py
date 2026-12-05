@@ -4,7 +4,7 @@ from app.models.complaint import (
     ComplaintSubmission,
     UploadedEvidence,
 )
-from app.models.identity import Administrator, Citizen, Officer, Role, User
+from app.models.identity import Administrator, Citizen, Officer, Role, StaffMember, User
 from app.models.municipal import (
     ComplaintCategory,
     Department,
@@ -26,6 +26,7 @@ __all__ = [
     "User",
     "Citizen",
     "Officer",
+    "StaffMember",
     "Administrator",
     "Ward",
     "Department",

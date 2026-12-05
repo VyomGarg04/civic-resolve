@@ -1,4 +1,4 @@
-export type RoleName = "citizen" | "officer" | "admin";
+export type RoleName = "citizen" | "staff" | "officer" | "admin";
 
 export type ComplaintStatus =
   | "Submitted"

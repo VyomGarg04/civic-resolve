@@ -105,6 +105,7 @@ def get_current_user(
             joinedload(User.role),
             joinedload(User.citizen_profile),
             joinedload(User.officer_profile),
+            joinedload(User.staff_profile),
             joinedload(User.admin_profile),
         )
         .filter(User.id == user_id)

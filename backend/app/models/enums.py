@@ -3,6 +3,7 @@ import enum
 
 class RoleName(str, enum.Enum):
     CITIZEN = "citizen"
+    STAFF = "staff"
     OFFICER = "officer"
     ADMIN = "admin"
 

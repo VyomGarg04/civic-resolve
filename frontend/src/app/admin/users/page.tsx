@@ -87,6 +87,7 @@ export default function UserManagementPage() {
             <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
               <option value="">All Roles</option>
               <option value="citizen">Citizen</option>
+              <option value="staff">Department Staff</option>
               <option value="officer">Officer</option>
               <option value="admin">Admin</option>
             </select>
@@ -136,10 +137,11 @@ export default function UserManagementPage() {
           <input type="password" required minLength={8} placeholder="Password (min 8)" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
           <select value={role} onChange={(e) => setRole(e.target.value as RoleName)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
             <option value="officer">Ward Grievance Officer</option>
+            <option value="staff">Department Field Staff</option>
             <option value="admin">Administrator</option>
             <option value="citizen">Citizen</option>
           </select>
-          {role === "officer" && (
+          {(role === "officer" || role === "staff") && (
             <>
               <select value={wardId} onChange={(e) => setWardId(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
                 {wards.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}

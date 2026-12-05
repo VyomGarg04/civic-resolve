@@ -6,7 +6,7 @@ from app.api.v1.auth import build_user_profile
 from app.core.security import hash_password, require_roles
 from app.db.session import get_db
 from app.models.enums import RoleName
-from app.models.identity import Administrator, Citizen, Officer, Role, User
+from app.models.identity import Administrator, Citizen, Officer, Role, StaffMember, User
 from app.models.municipal import Department, Ward
 from app.schemas.auth import AdminCreateUserRequest, AdminUpdateUserRequest, UserProfile
 from app.services.audit_service import record_audit_log
@@ -77,6 +77,17 @@ def create_user(
                 is_ward_officer=payload.is_ward_officer,
             )
         )
+    elif payload.role == RoleName.STAFF:
+        if not payload.department_id or not db.query(Department).filter(Department.id == payload.department_id).first():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Valid department_id is required for staff")
+        db.add(
+            StaffMember(
+                user_id=user.id,
+                department_id=payload.department_id,
+                ward_id=payload.ward_id,
+                designation=payload.designation or "Field Engineer",
+            )
+        )
     elif payload.role == RoleName.ADMIN:
         db.add(Administrator(user_id=user.id, title=payload.designation or "System Administrator"))
 
@@ -107,6 +118,7 @@ def update_user(
             joinedload(User.role),
             joinedload(User.citizen_profile),
             joinedload(User.officer_profile),
+            joinedload(User.staff_profile),
             joinedload(User.admin_profile),
         )
         .filter(User.id == user_id)

@@ -47,6 +47,9 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     officer_profile: Mapped["Officer | None"] = relationship(
         "Officer", back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
+    staff_profile: Mapped["StaffMember | None"] = relationship(
+        "StaffMember", back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
     admin_profile: Mapped["Administrator | None"] = relationship(
         "Administrator", back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
@@ -120,3 +123,33 @@ class Administrator(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     title: Mapped[str] = mapped_column(String(120), default="Municipal System Administrator", nullable=False)
 
     user: Mapped["User"] = relationship("User", back_populates="admin_profile")
+
+
+class StaffMember(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Department field staff who execute work and submit resolution verification requests."""
+
+    __tablename__ = "staff_members"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+    department_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("departments.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    ward_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("wards.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    designation: Mapped[str] = mapped_column(String(120), default="Field Engineer", nullable=False)
+
+    user: Mapped["User"] = relationship("User", back_populates="staff_profile")
+    department = relationship("Department")
+    ward = relationship("Ward")

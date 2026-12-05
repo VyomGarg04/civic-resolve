@@ -144,6 +144,10 @@ def list_complaints(
         if not current_user.officer_profile:
             return []
         query = query.filter(Complaint.ward_id == current_user.officer_profile.ward_id)
+    elif role == RoleName.STAFF:
+        if not current_user.staff_profile:
+            return []
+        query = query.filter(Complaint.department_id == current_user.staff_profile.department_id)
     elif role == RoleName.ADMIN:
         if ward_id:
             query = query.filter(Complaint.ward_id == ward_id)
@@ -192,6 +196,15 @@ def get_complaint_detail(
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Officers can only access complaints in their assigned ward",
+            )
+    elif role == RoleName.STAFF:
+        if (
+            not current_user.staff_profile
+            or complaint.department_id != current_user.staff_profile.department_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Department staff can only access complaints assigned to their department",
             )
 
     return _load_complaint_detail(db, complaint.id, hide_internal=hide_internal)

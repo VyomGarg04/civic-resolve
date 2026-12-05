@@ -23,6 +23,7 @@ export default function LoginPage() {
       const user = await login(email, password);
       if (user.role === "admin") router.push("/admin");
       else if (user.role === "officer") router.push("/officer");
+      else if (user.role === "staff") router.push("/staff");
       else router.push("/citizen");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to sign in");
@@ -92,13 +93,20 @@ export default function LoginPage() {
             <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
             Synthetic Demo Accounts (Password: DemoPass123!)
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => fillDemo("citizen1@civicresolve.demo")}
               className="rounded-md border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Citizen
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo("staff.sanitation@civicresolve.demo")}
+              className="rounded-md border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Field Staff
             </button>
             <button
               type="button"

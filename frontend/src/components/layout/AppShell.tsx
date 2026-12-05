@@ -87,6 +87,11 @@ export function AppShell({
     { href: "/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
   ];
 
+  const staffNav: NavItem[] = [
+    { href: "/staff", label: "Department Queue", hint: "Start work & send verification", icon: <CheckCircle2 className="h-4 w-4" /> },
+    { href: "/settings", label: "Settings", hint: "Profile & language", icon: <Settings className="h-4 w-4" /> },
+  ];
+
   const adminNav: NavItem[] = [
     { href: "/admin", label: "Admin Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
     { href: "/admin/wards", label: "Wards", icon: <MapPin className="h-4 w-4" /> },
@@ -103,6 +108,8 @@ export function AppShell({
       ? adminNav
       : user?.role === "officer"
       ? officerNav
+      : user?.role === "staff"
+      ? staffNav
       : citizenNav;
 
   if (loading) {

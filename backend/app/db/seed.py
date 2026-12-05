@@ -25,6 +25,7 @@ from app.models import (
     ResolutionEvidence,
     Role,
     RoutingRule,
+    StaffMember,
     UrgencyRule,
     User,
     Ward,
@@ -56,6 +57,7 @@ def seed_database(db: Session) -> dict[str, int]:
     # 1. Roles
     roles = {
         RoleName.CITIZEN: Role(name=RoleName.CITIZEN, description="Citizen complainant role"),
+        RoleName.STAFF: Role(name=RoleName.STAFF, description="Department field staff role"),
         RoleName.OFFICER: Role(name=RoleName.OFFICER, description="Ward grievance officer role"),
         RoleName.ADMIN: Role(name=RoleName.ADMIN, description="Municipal system administrator role"),
     }
@@ -187,6 +189,32 @@ def seed_database(db: Session) -> dict[str, int]:
         )
         db.add(off)
         officers.append(off)
+    db.flush()
+
+    # 8b. Department Field Staff (2 synthetic staff accounts)
+    staff_spec = [
+        ("staff.sanitation@civicresolve.demo", "[SYNTHETIC] Ramesh Sanitation Crew", "SAN", 0, "Sanitation Field Engineer"),
+        ("staff.electrical@civicresolve.demo", "[SYNTHETIC] Kiran Electrical Crew", "ELEC", 0, "Electrical Field Technician"),
+    ]
+    for idx, (email, name, d_code, w_idx, desig) in enumerate(staff_spec):
+        su = User(
+            email=email,
+            password_hash=demo_pw,
+            full_name=name,
+            phone=f"990000020{idx}",
+            preferred_language="en",
+            role_id=roles[RoleName.STAFF].id,
+        )
+        db.add(su)
+        db.flush()
+        db.add(
+            StaffMember(
+                user_id=su.id,
+                department_id=depts[d_code].id,
+                ward_id=wards[w_idx].id,
+                designation=desig,
+            )
+        )
     db.flush()
 
     # 9. Citizens (20 synthetic citizens)

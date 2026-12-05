@@ -42,6 +42,10 @@ def build_user_profile(user: User) -> UserProfile:
         ward_id = user.officer_profile.ward_id
         department_id = user.officer_profile.department_id
         designation = user.officer_profile.designation
+    elif user.staff_profile:
+        ward_id = user.staff_profile.ward_id
+        department_id = user.staff_profile.department_id
+        designation = user.staff_profile.designation
     elif user.admin_profile:
         designation = user.admin_profile.title
 
@@ -147,6 +151,7 @@ def login(
             joinedload(User.role),
             joinedload(User.citizen_profile),
             joinedload(User.officer_profile),
+            joinedload(User.staff_profile),
             joinedload(User.admin_profile),
         )
         .filter(User.email == payload.email.lower())
@@ -197,6 +202,7 @@ def refresh_access_token(payload: RefreshRequest, db: Session = Depends(get_db))
             joinedload(User.role),
             joinedload(User.citizen_profile),
             joinedload(User.officer_profile),
+            joinedload(User.staff_profile),
             joinedload(User.admin_profile),
         )
         .filter(User.id == uuid.UUID(claims["sub"]))
