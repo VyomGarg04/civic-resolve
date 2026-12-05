@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: civicresolve-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: civicresolve-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: NEXUS_BASE_URL
+        value: https://nexusapi.navigatelabs.ai/v1
+      - key: NEXUS_API_KEY
+        sync: false
+      - key: NEXUS_TEXT_MODEL
+        value: nova-micro
+      - key: NEXUS_VISION_MODEL
+        value: gemma-4-e2b
+      - key: NEXUS_TTS_MODEL
+        value: polly-standard
+      - key: FRONTEND_ORIGIN
+        sync: false
+
+databases:
+  - name: civicresolve-db
+    plan: free
