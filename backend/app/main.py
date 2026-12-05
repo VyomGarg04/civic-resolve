@@ -11,8 +11,10 @@ from sqlalchemy import text
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.rate_limit import limiter
+from app.db.base import Base
 from app.db.seed import seed_database
 from app.db.session import SessionLocal, engine
+import app.models  # noqa: F401 - ensure all ORM models are registered on Base.metadata
 
 settings = get_settings()
 logger = logging.getLogger("civicresolve")
@@ -20,7 +22,12 @@ logger = logging.getLogger("civicresolve")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Ensure synthetic demo data is seeded idempotently on startup."""
+    """Ensure schema tables exist and synthetic demo data is seeded idempotently on startup."""
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as exc:
+        logger.warning("Startup table creation skipped: %s", exc)
+
     db = SessionLocal()
     try:
         summary = seed_database(db)
