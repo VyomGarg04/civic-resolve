@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, FilePlus2, ListChecks } from "lucide-react";
+import { Bell, CheckCircle2, Clock, Compass, FilePlus2, ListChecks, MapPin, X } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { ComplaintMap } from "@/components/map/ComplaintMap";
 import { PriorityBadge, StatusBadge } from "@/components/ui/badges";
@@ -22,6 +22,7 @@ export default function CitizenDashboardPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCat, setSelectedCat] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showGuide, setShowGuide] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -48,6 +49,59 @@ export default function CitizenDashboardPage() {
       title="Citizen Dashboard"
       subtitle="Track your submitted civic grievances and view neighborhood complaint locations"
     >
+      {showGuide && (
+        <div className="mb-6 rounded-xl border border-teal-200 bg-teal-50/70 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-teal-900">
+              <Compass className="h-4 w-4 text-teal-700" />
+              Welcome to CIVICRESOLVE — Quick Feature Guide
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowGuide(false)}
+              className="text-teal-800 hover:text-teal-950 p-0.5"
+              aria-label="Dismiss guide"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3 text-xs text-slate-700">
+            <div className="bg-white/90 rounded-lg border border-teal-100 p-2.5">
+              <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                <FilePlus2 className="h-3.5 w-3.5 text-teal-700" /> 1. Report an Issue
+              </div>
+              <p className="mt-1">
+                Click <strong>New Complaint</strong> below or <strong>Submit Complaint</strong> in the left sidebar to upload text, photos, or voice.
+              </p>
+            </div>
+            <div className="bg-white/90 rounded-lg border border-teal-100 p-2.5">
+              <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                <ListChecks className="h-3.5 w-3.5 text-sky-700" /> 2. Track &amp; Reopen
+              </div>
+              <p className="mt-1">
+                Click <strong>View Details</strong> on any row or open <strong>Track Complaints</strong> to see timelines, proof, or reopen a case.
+              </p>
+            </div>
+            <div className="bg-white/90 rounded-lg border border-teal-100 p-2.5">
+              <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-amber-600" /> 3. Neighborhood Map
+              </div>
+              <p className="mt-1">
+                Use the map on the right and filter by category to see active civic issues nearby.
+              </p>
+            </div>
+            <div className="bg-white/90 rounded-lg border border-teal-100 p-2.5">
+              <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                <Bell className="h-3.5 w-3.5 text-emerald-700" /> 4. Text &amp; Audio Alerts
+              </div>
+              <p className="mt-1">
+                Click the top-right <strong>Bell icon</strong> for live status updates and audio playback in your preferred language.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <KpiCard
           label="Total Submitted"

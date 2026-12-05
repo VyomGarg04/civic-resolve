@@ -27,6 +27,16 @@ export default function CitizenTrackPage() {
       title="Track Complaints"
       subtitle="Search by reference code or title to inspect live resolution progress"
     >
+      <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-600">
+        <strong className="text-slate-900">Status Lifecycle Guide:</strong>{" "}
+        <span className="font-medium text-slate-800">Submitted</span> &rarr;{" "}
+        <span className="font-medium text-amber-800">Under Review</span> (Officer verifies AI details) &rarr;{" "}
+        <span className="font-medium text-sky-800">Assigned</span> &rarr;{" "}
+        <span className="font-medium text-blue-800">In Progress</span> (Field crew working) &rarr;{" "}
+        <span className="font-medium text-amber-900">Awaiting Verification</span> (Proof uploaded) &rarr;{" "}
+        <span className="font-medium text-emerald-800">Resolved</span> (Verified closed).
+      </div>
+
       <div className="bg-white border border-slate-200 rounded-xl p-5">
         <div className="relative max-w-md mb-5">
           <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />

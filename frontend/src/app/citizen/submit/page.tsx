@@ -83,6 +83,21 @@ export default function SubmitComplaintPage() {
       title="Submit Civic Complaint"
       subtitle="Report an issue using typed text, photographs, and/or regional-language voice recordings"
     >
+      <div className="mb-6 rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-xs text-slate-700 grid sm:grid-cols-3 gap-3">
+        <div>
+          <strong className="text-slate-900 block">Step 1: Describe or Attach</strong>
+          Type a description, upload photos, or attach a Kannada/Hindi/English voice note (any one is enough).
+        </div>
+        <div>
+          <strong className="text-slate-900 block">Step 2: Pin Location</strong>
+          Select your Ward, add a nearby landmark, and click the map on the right to drop a pin.
+        </div>
+        <div>
+          <strong className="text-slate-900 block">Step 3: AI Triage &amp; Routing</strong>
+          CIVICRESOLVE classifies your issue, checks for duplicates, and routes it to your Ward Officer.
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit} className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
           {error && (
